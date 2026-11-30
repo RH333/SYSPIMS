@@ -1,0 +1,242 @@
+﻿@{
+    ViewData["Title"] = "Ingresos";
+}
+
+@{
+    // Si el servidor rechaza el registro, se vuelven a mostrar los datos ya escritos.
+    string Valor(string campo) =>
+        Context.Request.HasFormContentType ? Context.Request.Form[campo].ToString() : string.Empty;
+
+    string Invalido(string campo) =>
+        string.Equals(ViewBag.CampoInvalido as string, campo, StringComparison.Ordinal) ? " is-invalid" : string.Empty;
+
+    string Mensaje(string campo, string porDefecto) =>
+        Invalido(campo).Length > 0 ? (string)ViewBag.ErrorMessage : porDefecto;
+
+    var rendijaElegida = Valor("rendija");
+}
+
+<!-- Formulario para registrar nuevo ingreso -->
+<div class="row justify-content-center">
+<div class="col-md-8">
+<h1 class="text-center mb-4">Registrar Nuevo Ingreso</h1>
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="alert" id="successMessage">
+        @TempData["SuccessMessage"]
+    </div>
+}
+@if (ViewBag.ErrorMessage != null && ViewBag.CampoInvalido == null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ErrorMessage
+    </div>
+}
+<!-- Resultado de la consulta del producto tras el escaneo -->
+<div id="estadoProducto" class="alert d-none" role="status" aria-live="polite"></div>
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post" novalidate id="formIngreso">
+            <div class="mb-3">
+                <label for="codigoProducto" class="form-label">Código Producto:</label>
+                <input type="text" class="form-control@(Invalido("codigoProducto"))" id="codigoProducto" name="codigoProducto"
+                       value="@Valor("codigoProducto")" autocomplete="off" autofocus required>
+                <div class="invalid-feedback">@Mensaje("codigoProducto", "Escanee o escriba el código del producto.")</div>
+            </div>
+            <div class="mb-3">
+                <label for="Nombre" class="form-label">Nombre:</label>
+                <input type="text" class="form-control@(Invalido("Nombre"))" id="Nombre" name="Nombre" value="@Valor("Nombre")" required />
+                <div class="invalid-feedback">@Mensaje("Nombre", "Indique el nombre del producto.")</div>
+            </div>
+            <div class="mb-3">
+                <label for="Descripcion" class="form-label">Descripción:</label>
+                <textarea class="form-control" id="Descripcion" name="Descripcion">@Valor("Descripcion")</textarea>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label for="Precio" class="form-label">Precio:</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control@(Invalido("Precio"))" id="Precio" name="Precio"
+                           value="@Valor("Precio")" inputmode="decimal" required />
+                    <div class="invalid-feedback">@Mensaje("Precio", "El precio debe ser mayor a cero.")</div>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label for="StockActual" class="form-label">Stock actual:</label>
+                    <input type="text" class="form-control" id="StockActual" readonly tabindex="-1" placeholder="—" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label for="Cantidad" class="form-label">Cantidad a Agregar:</label>
+                <input type="number" step="1" min="1" class="form-control@(Invalido("Cantidad"))" id="Cantidad" name="Cantidad"
+                       value="@Valor("Cantidad")" inputmode="numeric" required />
+                <div class="invalid-feedback">@Mensaje("Cantidad", "La cantidad debe ser un número entero mayor a cero.")</div>
+            </div>
+            <div class="mb-3">
+                <label for="rendija" class="form-label">Rendija Destino:</label>
+                <select class="form-select" id="rendija" name="rendija" required>
+                    <option value="">Seleccione una opción</option>
+                    @foreach (var r in new[] { "A", "B", "C" })
+                    {
+                        <option value="@r" selected="@(rendijaElegida == r)">@r</option>
+                    }
+                </select>
+                <div class="invalid-feedback">Seleccione la rendija de destino.</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" class="btn btn-secondary btn-escanear" onclick="abrirCamara()" aria-label="Escanear código de barras con la cámara">📷 <span class="d-lg-none">Escanear</span></button>
+        </form>
+    </div>
+</div>
+</div>
+</div>
+
+@section Modals {
+    <partial name="_EscanerModal" />
+}
+
+@section Scripts {
+    <!-- Motor de respaldo: solo se usa si el navegador no trae BarcodeDetector -->
+    <script src="~/lib/zxing/zxing.min.js"></script>
+    <script src="~/js/escaner.js"></script>
+    <script>
+        function cerrarCamara() {
+            EscanerBarras.detener();
+            document.getElementById('modalCamara').style.display = 'none';
+            document.getElementById('fondoModal').style.display = 'none';
+            document.getElementById('escanerError').style.display = 'none';
+        }
+
+        function abrirCamara() {
+            const modal = document.getElementById('modalCamara');
+            const error = document.getElementById('escanerError');
+            const estado = document.getElementById('escanerEstado');
+
+            error.style.display = 'none';
+            estado.textContent = 'Iniciando cámara…';
+            modal.style.display = 'flex';
+            document.getElementById('fondoModal').style.display = 'block';
+
+            EscanerBarras.iniciar({
+                video: document.getElementById('videoEscaner'),
+                botonLinterna: document.getElementById('btnLinterna'),
+                onEstado: function (texto) { estado.textContent = texto; },
+                onError: function (mensaje) {
+                    error.textContent = mensaje;
+                    error.style.display = 'block';
+                    estado.textContent = 'Sin cámara';
+                },
+                onDetectar: function (codigo) {
+                    const campo = document.getElementById('codigoProducto');
+                    campo.value = codigo;
+                    // Dispara la búsqueda del producto igual que al teclear
+                    campo.dispatchEvent(new Event('input', { bubbles: true }));
+                    cerrarCamara();
+                }
+            });
+        }
+
+        // Cerrar con la tecla Escape
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && document.getElementById('modalCamara').style.display !== 'none') {
+                cerrarCamara();
+            }
+        });
+    </script>
+    <script>
+        // HU04: al completar el código (cámara, lector USB o teclado) se consulta el
+        // maestro de productos y se muestran sus datos. Si no existe, el mismo formulario
+        // sirve para darlo de alta (HU06).
+        (function () {
+            const campoCodigo = document.getElementById('codigoProducto');
+            const estado = document.getElementById('estadoProducto');
+            const formulario = document.getElementById('formIngreso');
+            const campos = {
+                nombre: document.getElementById('Nombre'),
+                descripcion: document.getElementById('Descripcion'),
+                precio: document.getElementById('Precio'),
+                stock: document.getElementById('StockActual'),
+                rendija: document.getElementById('rendija')
+            };
+            let temporizador;
+            let consultaVigente = 0;
+
+            function mostrarEstado(tipo, texto) {
+                estado.className = 'alert alert-' + tipo;
+                estado.textContent = texto;
+            }
+
+            function ocultarEstado() {
+                estado.className = 'alert d-none';
+                estado.textContent = '';
+            }
+
+            function limpiar() {
+                campos.nombre.value = '';
+                campos.descripcion.value = '';
+                campos.precio.value = '';
+                campos.stock.value = '';
+                campos.rendija.value = '';
+            }
+
+            async function buscar() {
+                const codigo = campoCodigo.value.trim();
+                if (!codigo) { limpiar(); ocultarEstado(); return; }
+
+                const numero = ++consultaVigente;
+                try {
+                    const respuesta = await fetch('/Ingresos/BuscarProducto?codigoProducto=' + encodeURIComponent(codigo));
+                    if (!respuesta.ok) { throw new Error('HTTP ' + respuesta.status); }
+                    const producto = await respuesta.json();
+                    if (numero !== consultaVigente) { return; } // llegó tarde una consulta anterior
+
+                    if (producto) {
+                        campos.nombre.value = producto.nombre || '';
+                        campos.descripcion.value = producto.descripcion || '';
+                        campos.precio.value = producto.precio;
+                        campos.stock.value = producto.stockActual;
+                        if (producto.rendija) { campos.rendija.value = producto.rendija; }
+                        mostrarEstado('success', 'Producto registrado: ' + producto.nombre +
+                            ' · stock ' + producto.stockActual +
+                            (producto.rendija ? ' · rendija ' + producto.rendija : ' · sin ubicación asignada'));
+                        document.getElementById('Cantidad').focus();
+                    } else {
+                        limpiar();
+                        mostrarEstado('warning', 'El código ' + codigo + ' no está registrado. ' +
+                            'Complete nombre, descripción y precio para darlo de alta junto con este ingreso.');
+                        campos.nombre.focus();
+                    }
+                } catch (e) {
+                    mostrarEstado('danger', 'No se pudo consultar el producto. Revise la conexión e intente de nuevo.');
+                }
+            }
+
+            campoCodigo.addEventListener('input', function () {
+                clearTimeout(temporizador);
+                // Un lector USB escribe todo el código de golpe; 350 ms bastan para esperar el final.
+                temporizador = setTimeout(buscar, 350);
+            });
+
+            // El lector USB suele terminar con Enter: se busca en el acto en vez de enviar el formulario.
+            campoCodigo.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); clearTimeout(temporizador); buscar(); }
+            });
+
+            // HU08: validación en el navegador con el mensaje junto al campo.
+            formulario.addEventListener('submit', function (e) {
+                if (!formulario.checkValidity()) {
+                    e.preventDefault();
+                    formulario.querySelectorAll(':invalid').forEach(function (c) { c.classList.add('is-invalid'); });
+                    const primero = formulario.querySelector(':invalid');
+                    if (primero) { primero.focus(); }
+                }
+            });
+            formulario.querySelectorAll('.form-control, .form-select').forEach(function (c) {
+                const revisar = function () { if (c.checkValidity()) { c.classList.remove('is-invalid'); } };
+                c.addEventListener('input', revisar);
+                c.addEventListener('change', revisar);
+            });
+
+            // Tras un rechazo del servidor con un código ya escrito, se recarga su información.
+            if (campoCodigo.value.trim()) { buscar(); }
+        })();
+    </script>
+}

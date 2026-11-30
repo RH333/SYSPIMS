@@ -1,0 +1,415 @@
+﻿@{
+    var titulo = ViewData["Title"] as string;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#333333" />
+    <title>@(string.IsNullOrEmpty(titulo) ? "SYSPIMS" : titulo + " - SYSPIMS")</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background-image: url('https://img.freepik.com/vector-gratis/fondo-vector-degradado-azul-claro-invierno_53876-126054.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            align-items: stretch;
+        }
+
+        /* ---------- Barra lateral ----------
+           En pantallas grandes es un panel fijo de 250 px.
+           En móvil se comporta como panel deslizable (offcanvas) de Bootstrap. */
+        .sidebar {
+            width: 250px;
+            background-color: #333;
+            color: #fff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .sidebar h2 {
+            font-size: 1.6rem;
+        }
+
+        .content {
+            padding: 20px;
+            flex: 1;
+            min-width: 0; /* permite que las tablas se encojan en lugar de desbordar */
+        }
+
+        .user-info {
+            background-color: #444;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+            .user-info h5 {
+                margin: 0;
+                font-size: 1.1em;
+                color: #fff;
+            }
+
+            .user-info p {
+                margin: 0;
+                font-size: 0.9em;
+                color: #ccc;
+            }
+
+        .nav-link {
+            color: #fff;
+            display: block;
+            padding: 8px 12px;
+            text-decoration: none;
+        }
+
+            .nav-link:hover, .nav-link:focus {
+                background-color: rgba(255, 255, 255, 0.1);
+                color: #fff;
+                text-decoration: none;
+            }
+
+        .logout-button {
+            margin-top: 10px;
+            color: #fff;
+            text-decoration: none;
+            display: inline-block;
+            padding: 8px 12px;
+            background-color: #c82333;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font: inherit;
+        }
+
+            .logout-button:hover {
+                background-color: #a71d2a;
+            }
+
+        .footer {
+            text-align: right;
+            padding: 10px 20px;
+            color: #000;
+            font-weight: bold;
+        }
+
+        #datetime {
+            margin-bottom: 5px;
+        }
+
+        .home-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+            .home-button img {
+                width: 30px;
+                height: auto;
+            }
+
+        /* La barra superior solo existe en móvil */
+        .barra-movil {
+            background-color: #333;
+        }
+
+        /* ---------- Escritorio (>= 992 px) ---------- */
+        @@media (min-width: 992px) {
+            /* Se anula el comportamiento de offcanvas: el panel queda siempre visible. */
+            .sidebar.offcanvas-start {
+                visibility: visible !important;
+                transform: none !important;
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                border-right: 0;
+                z-index: 1;
+            }
+
+            .sidebar .btn-close {
+                display: none;
+            }
+
+            .content {
+                margin-left: 250px;
+            }
+
+            .footer {
+                position: fixed;
+                bottom: 0;
+                right: 0;
+            }
+        }
+
+        /* ---------- Móvil y tableta (< 992 px) ---------- */
+        @@media (max-width: 991.98px) {
+            .content {
+                padding: 16px 12px 24px;
+            }
+
+            .footer {
+                text-align: center;
+                font-size: 0.85rem;
+            }
+
+            .home-button {
+                position: static;
+                display: inline-block;
+                margin-bottom: 10px;
+            }
+
+            /* Botones y campos cómodos para el dedo */
+            .btn {
+                min-height: 44px;
+            }
+
+            .form-control, .form-select {
+                min-height: 44px;
+                font-size: 16px; /* evita que iOS haga zoom al enfocar */
+            }
+
+            h1 {
+                font-size: 1.6rem;
+            }
+        }
+
+        /* ---------- Lector de código de barras ---------- */
+        .modal-camara {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(90vw, 640px);
+            height: min(70vh, 480px);
+            background: #111;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, .5);
+            z-index: 1050;
+            overflow: hidden;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .escaner-fondo {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            z-index: 1040;
+        }
+
+        .escaner-cabecera {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #222;
+        }
+
+        .escaner-estado {
+            font-size: .8rem;
+            color: #bbb;
+        }
+
+        .escaner-visor {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+            background: #000;
+        }
+
+            .escaner-visor video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        /* Recuadro guía: encuadrar el código aquí mejora mucho el acierto */
+        .escaner-guia {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            height: 34%;
+            border: 2px solid rgba(255, 255, 255, .9);
+            border-radius: 6px;
+            box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35);
+        }
+
+        .escaner-error {
+            margin: 0;
+            padding: 10px;
+            background: #c82333;
+            color: #fff;
+            font-size: .85rem;
+        }
+
+        #btnLinterna.active {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .btn-escanear {
+            min-width: 64px;
+        }
+
+        @@media (max-width: 991.98px) {
+            /* En el teléfono el escaneo es la vía principal: botón grande y a lo ancho */
+            .btn-escanear {
+                width: 100%;
+                margin-top: 8px;
+                font-size: 1.1rem;
+            }
+
+            .modal-camara {
+                width: 96vw;
+                height: 60vh;
+            }
+        }
+
+        /* Las tablas de reportes se desplazan en horizontal en pantallas chicas */
+        .table-responsive {
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <!-- Barra superior: solo visible por debajo de 992 px -->
+    <nav class="navbar navbar-dark barra-movil d-lg-none sticky-top" aria-label="Barra de navegación superior">
+        <div class="container-fluid">
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#menuLateral"
+                    aria-controls="menuLateral" aria-label="Abrir el menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <a class="navbar-brand text-white mb-0 h1 ms-2" href="/Home/Welcome">SYSPIMS</a>
+            <span class="text-white-50 small">@ViewBag.Nombre</span>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="sidebar offcanvas offcanvas-start" tabindex="-1" id="menuLateral"
+             aria-label="Barra lateral de navegación">
+            <div>
+                <button type="button" class="btn-close btn-close-white float-end"
+                        data-bs-dismiss="offcanvas" aria-label="Cerrar el menú"></button>
+                <a href="/Home/Welcome" class="home-button">
+                    <img src="https://cdn-icons-png.flaticon.com/512/7781/7781567.png" alt="Inicio" />
+                </a>
+                <h2>Menú</h2>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="collapse" href="#Operaciones" role="button"
+                           aria-expanded="false" aria-controls="Operaciones">
+                            Operaciones
+                        </a>
+                        <div class="collapse" id="Operaciones">
+                            <ul class="nav flex-column ms-3">
+                                <li class="nav-item"><a class="nav-link" href="/Ingresos/Create">Ingresos</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/Egresos/Create">Egresos (Ventas)</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/Posiciones/Create">Posiciones</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="collapse" href="#Reportes" role="button"
+                           aria-expanded="false" aria-controls="Reportes">
+                            Reportes
+                        </a>
+                        <div class="collapse" id="Reportes">
+                            <ul class="nav flex-column ms-3">
+                                <li class="nav-item"><a class="nav-link" href="/Reportes/Ingresos">Reporte de Ingresos</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/Reportes/Ventas">Reporte de Ventas</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/Reportes/Posiciones">Reporte de Posiciones</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/Reportes/Productos">Reporte de Productos</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    @if (User.IsInRole("Administrator"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#Configuracion" role="button"
+                               aria-expanded="false" aria-controls="Configuracion">
+                                Configuración
+                            </a>
+                            <div class="collapse" id="Configuracion">
+                                <ul class="nav flex-column ms-3">
+                                    <li class="nav-item"><a class="nav-link" href="/Usuarios">Usuarios</a></li>
+                                </ul>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+            <div class="user-info" aria-label="Información del usuario">
+                <h5>@ViewBag.Nombre</h5>
+                <p><span>@ViewBag.Categoria</span></p>
+                <form method="post" action="/Login/Logout" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="logout-button">Cerrar Sesión</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="content" aria-label="Sección principal de contenido">
+            <div class="container-fluid">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div id="datetime"></div>
+        <p class="mb-0">ErreSoft&copy; Copyright 2024. Todos los derechos reservados.</p>
+    </footer>
+
+    @await RenderSectionAsync("Modals", required: false)
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Reloj del pie de página, común a todas las pantallas.
+        function updateDateTime() {
+            const reloj = document.getElementById('datetime');
+            if (reloj) { reloj.innerText = new Date().toLocaleString(); }
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // Desvanece el mensaje de éxito tras 3 segundos.
+            const exito = document.getElementById('successMessage');
+            if (exito) { setTimeout(() => { exito.style.display = 'none'; }, 3000); }
+
+            // En móvil, al elegir una opción se cierra el panel lateral.
+            const panel = document.getElementById('menuLateral');
+            if (panel && window.bootstrap) {
+                panel.querySelectorAll('a.nav-link[href]:not([data-bs-toggle])').forEach(function (enlace) {
+                    enlace.addEventListener('click', function () {
+                        const instancia = bootstrap.Offcanvas.getInstance(panel);
+                        if (instancia) { instancia.hide(); }
+                    });
+                });
+            }
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

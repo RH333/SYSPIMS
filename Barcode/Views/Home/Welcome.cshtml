@@ -1,0 +1,47 @@
+﻿@{
+    ViewData["Title"] = "Bienvenido";
+}
+
+<!-- Aquí va el contenido de la página -->
+<div class="row justify-content-center">
+<div class="col-md-8">
+<h1 class="text-center mb-4">Bienvenido a SYSPIMS</h1>
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Has iniciado sesión exitosamente.</h5>
+        <p class="card-text">Bienvenido, @ViewBag.Nombre. Aquí puedes realizar diversas operaciones.</p>
+    </div>
+</div>
+<div class="logo-container">
+    <img src="https://www.prosemedic.com/wp-content/uploads/2021/09/logo-prosemedic-notificaciones.png" alt="Logo Animado" class="animated-logo" aria-label="Logo animado de SYSPIMS">
+</div>
+</div>
+</div>
+
+@section Styles {
+    <style>
+        /* El logo fluye debajo de la tarjeta, centrado y a escala real.
+           Antes usaba position:absolute con top:210%, que en el teléfono lo
+           empujaba muy por debajo del contenido y dejaba la pantalla vacía. */
+        .logo-container {
+            display: flex;
+            justify-content: center;
+            margin: 32px auto 8px;
+        }
+
+        .animated-logo {
+            width: min(60vw, 260px);
+            height: auto;
+            animation: latido 2.4s ease-in-out infinite;
+        }
+
+        @@keyframes latido {
+            0%, 100% { transform: scale(1); opacity: .95; }
+            50% { transform: scale(1.06); opacity: 1; }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .animated-logo { animation: none; }
+        }
+    </style>
+}

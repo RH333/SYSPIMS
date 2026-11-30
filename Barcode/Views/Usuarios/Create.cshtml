@@ -1,0 +1,39 @@
+﻿@model Barcode.Models.UsuarioFormViewModel
+@{
+    ViewData["Title"] = "Crear Usuario";
+}
+
+<!-- Formulario para crear nuevo usuario -->
+<div class="row justify-content-center">
+<div class="col-md-8">
+    <h1 class="text-center mb-4">Crear Nuevo Usuario</h1>
+    <div class="card">
+        <div class="card-body">
+            <form asp-action="Create" method="post">
+                <div class="mb-3">
+                    <label for="Nombre">Nombre</label>
+                    <input type="text" class="form-control" id="Nombre" name="Nombre" required>
+                </div>
+                <div class="mb-3">
+                    <label for="Correo">Correo</label>
+                    <input type="email" class="form-control" id="Correo" name="Correo" required>
+                </div>
+                <div class="mb-3">
+                    <label for="Password">Contraseña</label>
+                    <input type="password" class="form-control" id="Password" name="Password" minlength="8" required>
+                    <small class="form-text">Mínimo 8 caracteres. Se guarda cifrada.</small>
+                </div>
+                <div class="mb-3">
+                    <label for="Categoria">Categoría</label>
+                    <select class="form-select" id="Categoria" name="Categoria" required>
+                        <option value="Administrator">Administrator</option>
+                        <option value="Operario">Operario</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a href="@Url.Action("Index", "Usuarios")" class="btn btn-secondary">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+</div>

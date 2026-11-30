@@ -1,0 +1,77 @@
+﻿@{
+    ViewData["Title"] = "Login";
+    Layout = null;  // Esto quita el layout compartido
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - SYSPIMS</title>
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background-image: url('https://img.freepik.com/vector-gratis/fondo-vector-degradado-azul-claro-invierno_53876-126054.jpg?size=626&ext=jpg&ga=GA1.1.1788614524.1717804800&semt=ais_user');
+            background-size: cover;
+            background-position: center;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .login-logo {
+            max-width: 200px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <img src="https://www.prosemedic.com/wp-content/uploads/2021/09/logo-prosemedic-notificaciones.png" alt="Logo" aria-label="Logo de Prosemedic" class="login-logo">
+        <div id="error-message" class="alert alert-danger" style="display: none;" role="alert" aria-live="assertive" aria-label="Mensaje de error">
+            @ViewBag.ErrorMessage
+        </div>
+        <h2>Iniciar Sesión</h2>
+        <form method="post" asp-controller="Login" asp-action="Index">
+            <input type="hidden" name="returnUrl" value="@Context.Request.Query["ReturnUrl"]" />
+            <div class="mb-3">
+                <label for="username">Correo</label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="Ingrese su correo" aria-label="Campo para ingresar el correo electrónico" required />
+            </div>
+            <div class="mb-3">
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Ingrese su contraseña" aria-label="Campo para ingresar la contraseña" required />
+            </div>
+            <button type="submit" class="btn btn-primary" aria-label="Botón para iniciar sesión">Iniciar Sesión</button>
+        </form>
+    </div>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const errorMessage = document.getElementById("error-message");
+
+            // Mostrar el mensaje si hay un error
+            if (errorMessage && errorMessage.textContent.trim() !== "") {
+                errorMessage.style.display = "block";
+                setTimeout(() => {
+                    errorMessage.style.transition = "opacity 1s";
+                    errorMessage.style.opacity = "0";
+                    setTimeout(() => {
+                        errorMessage.style.display = "none";
+                    }, 1000);
+                }, 3000); // Esperar 3 segundos antes de desvanecer
+            }
+        });
+    </script>
+</body>
+</html>
+

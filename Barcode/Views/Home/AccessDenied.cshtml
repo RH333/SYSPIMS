@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Acceso denegado";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acceso denegado - SYSPIMS</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+    <div class="container" style="max-width: 640px; margin-top: 80px;">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <h1 class="h3 mb-3">Acceso denegado</h1>
+                <p class="mb-4">
+                    Su usuario no tiene permisos para acceder a esta sección.
+                    Si cree que se trata de un error, comuníquese con el administrador del sistema.
+                </p>
+                <a href="@Url.Action("Welcome", "Home")" class="btn btn-primary">Volver al inicio</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

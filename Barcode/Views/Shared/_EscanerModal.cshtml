@@ -1,0 +1,25 @@
+@*
+    Modal de escaneo, compartido por Ingresos, Egresos y Posiciones.
+    El código de lectura vive en wwwroot/js/escaner.js.
+*@
+<div id="fondoModal" class="escaner-fondo" style="display:none;"></div>
+
+<div id="modalCamara" class="modal-camara" style="display:none;" role="dialog"
+     aria-modal="true" aria-label="Escanear código de barras">
+    <div class="escaner-cabecera">
+        <span id="escanerEstado" class="escaner-estado">Iniciando cámara…</span>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnLinterna" class="btn btn-sm btn-outline-light"
+                    style="display:none;" aria-label="Encender o apagar la linterna">🔦</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="cerrarCamara()">Cancelar</button>
+        </div>
+    </div>
+
+    <div class="escaner-visor">
+        <video id="videoEscaner" playsinline muted autoplay></video>
+        <!-- Guía visual: ayuda a encuadrar el código dentro del área de lectura -->
+        <div class="escaner-guia" aria-hidden="true"></div>
+    </div>
+
+    <p id="escanerError" class="escaner-error" style="display:none;"></p>
+</div>

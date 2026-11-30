@@ -1,0 +1,188 @@
+﻿@{
+    ViewData["Title"] = "Registra Egreso (Venta)";
+}
+
+<!-- Formulario para registrar nueva posición -->
+<div class="row justify-content-center">
+<div class="col-md-8">
+<h1 class="text-center mb-4">Registrar Venta</h1>
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="alert" id="successMessage">
+        @TempData["SuccessMessage"]
+    </div>
+}
+@if (ViewBag.ErrorMessage != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ErrorMessage
+    </div>
+}
+<!-- Contenedor para mensajes de error -->
+<div id="errorMessageContainer" style="display:none;">
+    <div class="alert alert-danger fade show" role="alert" id="errorMessage"></div>
+</div>
+<div class="card">
+    <div class="card-body">
+        <form id="formEgresos" method="post" asp-action="Create">
+            <div class="mb-3">
+                <label for="codigoProducto">Código Producto:</label>
+                <input type="text" class="form-control" id="codigoProducto" name="codigoProducto" required />
+            </div>
+            <div class="mb-3">
+                <label for="Nombre">Nombre:</label>
+                <input type="text" class="form-control" id="Nombre" name="Nombre" readonly />
+            </div>
+            <div class="mb-3">
+                <label for="Descripcion">Descripción:</label>
+                <textarea class="form-control" id="Descripcion" name="Descripcion" readonly></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="Precio">Precio:</label>
+                <input type="text" class="form-control" id="Precio" name="Precio" readonly />
+            </div>
+            <div class="mb-3">
+                <label for="CantidadActual">Cantidad Actual:</label>
+                <input type="number" class="form-control" id="CantidadActual" name="CantidadActual" readonly />
+            </div>
+            <div class="mb-3">
+                <label for="CantidadVender">Cantidad a Vender:</label>
+                <input type="number" class="form-control" id="CantidadVender" name="cantidad" min="1" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" class="btn btn-secondary btn-escanear" onclick="abrirCamara()" aria-label="Escanear código de barras con la cámara">📷 <span class="d-lg-none">Escanear</span></button>
+        </form>
+    </div>
+</div>
+</div>
+</div>
+
+@section Modals {
+    <partial name="_EscanerModal" />
+}
+
+@section Scripts {
+    <!-- Motor de respaldo: solo se usa si el navegador no trae BarcodeDetector -->
+    <script src="~/lib/zxing/zxing.min.js"></script>
+    <script src="~/js/escaner.js"></script>
+    <script>
+        function cerrarCamara() {
+            EscanerBarras.detener();
+            document.getElementById('modalCamara').style.display = 'none';
+            document.getElementById('fondoModal').style.display = 'none';
+            document.getElementById('escanerError').style.display = 'none';
+        }
+
+        function abrirCamara() {
+            const modal = document.getElementById('modalCamara');
+            const error = document.getElementById('escanerError');
+            const estado = document.getElementById('escanerEstado');
+
+            error.style.display = 'none';
+            estado.textContent = 'Iniciando cámara…';
+            modal.style.display = 'flex';
+            document.getElementById('fondoModal').style.display = 'block';
+
+            EscanerBarras.iniciar({
+                video: document.getElementById('videoEscaner'),
+                botonLinterna: document.getElementById('btnLinterna'),
+                onEstado: function (texto) { estado.textContent = texto; },
+                onError: function (mensaje) {
+                    error.textContent = mensaje;
+                    error.style.display = 'block';
+                    estado.textContent = 'Sin cámara';
+                },
+                onDetectar: function (codigo) {
+                    const campo = document.getElementById('codigoProducto');
+                    campo.value = codigo;
+                    // Dispara la búsqueda del producto igual que al teclear
+                    campo.dispatchEvent(new Event('input', { bubbles: true }));
+                    cerrarCamara();
+                }
+            });
+        }
+
+        // Cerrar con la tecla Escape
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && document.getElementById('modalCamara').style.display !== 'none') {
+                cerrarCamara();
+            }
+        });
+    </script>
+    <script>
+        let typingTimer; // Temporizador para detectar el fin del tecleo
+        const typingInterval = 350; // Espera tras la ultima tecla; un lector de codigo de barras escribe de golpe
+        const codigoProductoInput = document.getElementById('codigoProducto');
+        const errorMessageContainer = document.getElementById('errorMessageContainer');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Función para buscar el producto
+        function buscarProducto() {
+            const codigo = codigoProductoInput.value.trim();
+
+            // Si el campo está vacío, limpiar los campos y mensajes
+            if (!codigo) {
+                limpiarCampos();
+                errorMessageContainer.style.display = 'none'; // Ocultar cualquier mensaje de error
+                return;
+            }
+
+            // Buscar el producto solo si hay un código válido
+            fetch(`/Egresos/BuscarProducto?codigoProducto=${encodeURIComponent(codigo)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data) {
+                        // Producto encontrado, llenar los campos
+                        document.getElementById('Nombre').value = data.nombre;
+                        document.getElementById('Descripcion').value = data.descripcion;
+                        document.getElementById('Precio').value = data.precio;
+                        document.getElementById('CantidadActual').value = data.stockActual;
+
+                        // Ocultar mensaje de error si existe
+                        errorMessageContainer.style.display = 'none';
+                    } else {
+                        // Producto no encontrado, mostrar mensaje de error
+                        mostrarMensajeError("Producto no encontrado.");
+                        limpiarCampos();
+                    }
+                })
+                .catch(error => {
+                    console.error("Error al buscar el producto:", error);
+                    mostrarMensajeError("Error al buscar el producto.");
+                });
+        }
+
+        // Función para mostrar el mensaje de error
+        function mostrarMensajeError(mensaje) {
+            errorMessage.textContent = mensaje;
+            errorMessageContainer.style.display = 'block';
+
+            // Desvanecer el mensaje después de 3 segundos
+            setTimeout(() => {
+                errorMessageContainer.style.display = 'none';
+            }, 3000); // 3 segundos
+        }
+
+        // Función para limpiar los campos
+        function limpiarCampos() {
+            document.getElementById('Nombre').value = '';
+            document.getElementById('Descripcion').value = '';
+            document.getElementById('Precio').value = '';
+            document.getElementById('CantidadActual').value = '';
+        }
+
+        // Detectar tecleo en el campo de Código Producto
+        codigoProductoInput.addEventListener('input', () => {
+            clearTimeout(typingTimer); // Reinicia el temporizador
+            typingTimer = setTimeout(buscarProducto, typingInterval); // Establece el temporizador
+        });
+
+        // Detectar si el campo está vacío
+        codigoProductoInput.addEventListener('input', () => {
+            if (codigoProductoInput.value.trim() === '') {
+                limpiarCampos();
+                errorMessageContainer.style.display = 'none'; // Ocultar cualquier mensaje de error
+            }
+        });
+    </script>
+}

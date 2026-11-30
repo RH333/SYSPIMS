@@ -1,0 +1,19 @@
+﻿@model Barcode.Models.Usuario
+@{
+    ViewData["Title"] = "Error";
+}
+
+<!-- Formulario para crear nuevo usuario -->
+<div class="row justify-content-center">
+<div class="col-md-8">
+    <h1 class="text-center mb-4">Crear Nuevo Usuario</h1>
+    <div class="card">
+        <div class="card-body">
+            <div class="alert alert-danger" role="alert">
+                <strong>Error:</strong> @ViewBag.ErrorMessage
+            </div>
+            <a href="@Url.Action("Index", "Usuarios")" class="btn btn-secondary">Volver a la lista de usuarios</a>
+        </div>
+    </div>
+</div>
+</div>

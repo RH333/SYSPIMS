@@ -1,0 +1,48 @@
+﻿@model Barcode.Models.UsuarioFormViewModel
+@{
+    ViewData["Title"] = "Editar Usuario";
+}
+
+<!-- Formulario para editar usuario -->
+<div class="row justify-content-center">
+<div class="col-md-8">
+    <h1 class="text-center mb-4">Editar Usuario</h1>
+    <div class="card">
+        <div class="card-body">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                <input type="hidden" name="Id" value="@Model.Id" />
+                <div class="mb-3">
+                    <label for="Nombre">Nombre</label>
+                    <input type="text" class="form-control" id="Nombre" name="Nombre" value="@Model.Nombre" required>
+                </div>
+                <div class="mb-3">
+                    <label for="Correo">Correo</label>
+                    <input type="email" class="form-control" id="Correo" name="Correo" value="@Model.Correo" required>
+                </div>
+                <div class="mb-3">
+                    <label for="Password">Contraseña</label>
+                    <input type="password" class="form-control" id="Password" name="Password" minlength="8" autocomplete="new-password">
+                    <small class="form-text">Déjela en blanco para conservar la contraseña actual.</small>
+                </div>
+                <div class="mb-3">
+                    <label for="Categoria">Categoría</label>
+                    <select class="form-select" id="Categoria" name="Categoria" required>
+                        @if (Model.Categoria == "Administrator")
+                        {
+                            <option value="Administrator" selected>Administrator</option>
+                            <option value="Operario">Operario</option>
+                        }
+                        else
+                        {
+                            <option value="Administrator">Administrator</option>
+                            <option value="Operario" selected>Operario</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a href="@Url.Action("Index", "Usuarios")" class="btn btn-secondary">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
